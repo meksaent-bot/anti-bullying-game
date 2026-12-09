@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Anti-Bullying Letter Quest</title>
+<style>
+:root{color-scheme:dark;--cyan:#67e8f9;--pink:#f9a8d4;--panel:rgba(15,23,42,.83)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101827;color:white;touch-action:manipulation}
+#camera{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:radial-gradient(circle at 50% 30%,#293b62,#101827 70%);z-index:0;transform:none}
+#shade{position:fixed;inset:0;z-index:1;background:linear-gradient(180deg,rgba(3,7,18,.72),rgba(3,7,18,.2) 45%,rgba(3,7,18,.8));pointer-events:none}
+#app{position:relative;z-index:2;height:100%;min-height:100%;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px}
+.brand{font-weight:900;font-size:clamp(15px,4vw,21px);text-shadow:0 2px 10px #000}.pill{background:var(--panel);border:1px solid #ffffff33;border-radius:999px;padding:7px 11px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel);border:1px solid #ffffff24;border-radius:14px;padding:9px;text-align:center;backdrop-filter:blur(8px)}
+.stat small{display:block;color:#cbd5e1;font-size:11px}.stat strong{font-size:clamp(18px,5vw,25px)}
+#mission{background:var(--panel);border:1px solid #ffffff2b;border-radius:16px;padding:11px 14px;text-align:center;backdrop-filter:blur(8px)}
+#stageTitle{font-size:13px;color:var(--cyan);font-weight:800}#target{font-size:clamp(21px,6vw,31px);font-weight:950;letter-spacing:1px;margin:3px 0;overflow-wrap:anywhere}#hint{font-size:12px;color:#e2e8f0}
+#arena{position:relative;flex:1;min-height:170px;border-radius:22px;overflow:hidden;border:1px solid #ffffff18;background:rgba(15,23,42,.12)}
+.item{position:absolute;min-width:49px;min-height:49px;padding:8px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:1000;font-size:25px;color:#101827;background:linear-gradient(145deg,#fff,#a5f3fc);box-shadow:0 7px 0 #0891b2,0 12px 22px #0006;border:2px solid #fff;user-select:none;touch-action:none;transform:translate(-50%,-50%);cursor:pointer}
+.item.word{font-size:15px;min-width:64px;background:linear-gradient(145deg,#fce7f3,#f9a8d4);box-shadow:0 7px 0 #be185d,0 12px 22px #0006}
+.item.bomb{background:linear-gradient(145deg,#fecaca,#ef4444);box-shadow:0 7px 0 #991b1b,0 12px 22px #0006;font-size:26px}
+.item:active{transform:translate(-50%,-50%) scale(.92)}
+#slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:39px}
+.slot{min-width:32px;min-height:35px;padding:5px 7px;border-radius:9px;border:1px dashed #ffffff88;background:#ffffff16;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.slot.filled{background:#a7f3d0;color:#064e3b;border:1px solid #6ee7b7}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-bottom:8px}
+button,select{border:0;border-radius:13px;padding:12px 14px;font:700 14px system-ui;cursor:pointer}
+button.primary{background:linear-gradient(135deg,#22d3ee,#818cf8);color:#07111f}
+button.secondary,select{background:#ffffffed;color:#111827}
+button:disabled{opacity:.45}
+#status{text-align:center;min-height:18px;font-size:12px;color:#fef3c7}
+.overlay{position:fixed;inset:0;z-index:5;background:#020617dc;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{width:min(440px,100%);max-height:90dvh;overflow:auto;background:#111c30;border:1px solid #ffffff30;border-radius:24px;padding:22px;text-align:center;box-shadow:0 25px 90px #0009}
+.modal h1{font-size:27px;line-height:1.2;margin:4px 0 12px}.modal p{color:#dbeafe;line-height:1.55;font-size:14px}
+.modal .controls{margin-top:15px}
+#resultScore{font-size:45px;font-weight:1000;color:var(--cyan)}
+.hidden{display:none!important}
+.note{font-size:11px!important;color:#cbd5e1!important}
+@media(min-width:700px){#app{max-width:760px;width:100%;margin:auto}.item{min-width:58px;min-height:58px;font-size:29px}.item.word{font-size:17px}}
+</style>
+</head>
+<body>
+<video id="camera" autoplay muted playsinline></video><div id="shade"></div>
+<div id="app">
+<header><div class="brand">✨ LETTER QUEST</div><div class="pill" id="cameraStatus">กล้องยังไม่เปิด</div></header>
+<div class="stats">
+ <div class="stat"><small>คะแนน SCORE</small><strong id="score">0</strong></div>
+ <div class="stat"><small>เวลา TIME</small><strong id="timer">02:00</strong></div>
+ <div class="stat"><small>ด่าน STAGE</small><strong id="stage">1 / 2</strong></div>
+</div>
+<div id="mission"><div id="stageTitle">ด่าน 1 · หยุดการบูลลี่</div><div id="target">STOP BULLYING</div><div id="hint">แตะตัวอักษรตามลำดับเพื่อประกอบคำ</div><div id="slots"></div></div>
+<div id="arena" aria-label="พื้นที่เก็บตัวอักษร"></div>
+<div id="status" aria-live="polite">กดเริ่มเกมเพื่อเริ่มภารกิจ</div>
+<div class="controls">
+ <button id="cameraBtn" class="secondary">📷 เปิดกล้องหลัง</button>
+ <select id="duration" aria-label="เลือกระยะเวลา"><option value="120">เวลา 2 นาที</option><option value="300">เวลา 5 นาที</option></select>
+ <button id="startBtn" class="primary">▶ เริ่มเกม</button>
+</div>
+</div>
+<div id="welcome" class="overlay"><div class="modal">
+<div style="font-size:46px">🫶💥</div><h1>Anti-Bullying<br>Letter Quest</h1>
+<p>ภารกิจเก็บตัวอักษร หยุดการบูลลี่และส่งกำลังใจ<br>ถูก +10 · ผิด +0 · เก็บระเบิด −50</p>
+<p>เลือกระยะเวลา 2 หรือ 5 นาที แล้วกดเริ่มเกม<br>สามารถเล่นแบบพื้นหลังจำลองได้ หากไม่อนุญาตกล้อง</p>
+<div class="controls"><button id="welcomeCamera" class="secondary">📷 เปิดกล้องหลัง</button><button id="welcomeStart" class="primary">เริ่มเล่น</button></div>
+<p class="note">กล้องทำงานเมื่อเปิดผ่าน HTTPS และอนุญาตสิทธิ์กล้อง</p>
+</div></div>
+<div id="result" class="overlay hidden"><div class="modal">
+<div style="font-size:45px">🏆</div><h1 id="resultTitle">จบเกม!</h1><div id="resultScore">0</div><p id="resultText">คะแนนรวมของคุณ</p>
+<div class="controls"><button id="againBtn" class="primary">เล่นอีกครั้ง</button><button id="closeResult" class="secondary">ปิด</button></div>
+</div></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const video=$('camera'), arena=$('arena');
+const stages=[
+ {title:'ด่าน 1 · หยุดการบูลลี่',target:'STOP BULLYING',words:['STOP','BULLYING'],hint:'เก็บคำ STOP แล้วตามด้วย BULLYING'},
+ {title:'ด่าน 2 · ส่งกำลังใจ',target:'BE KIND',words:['BE','KIND'],hint:'เก็บคำ BE แล้วตามด้วย KIND'}
+];
+let score=0,stageIndex=0,wordIndex=0,remaining=120,playing=false,ended=false;
+let clock=null,spawnClock=null,cameraStream=null,items=new Map(),itemId=0,lastSpawn=0;
+const rand=(a,b)=>Math.random()*(b-a)+a;
+function setStatus(s){$('status').textContent=s}
+function formatTime(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function updateStats(){$('score').textContent=score;$('timer').textContent=formatTime(remaining);$('stage').textContent=Math.min(stageIndex+1,2)+' / 2'}
+function renderMission(){
+ const s=stages[stageIndex];$('stageTitle').textContent=s.title;$('target').textContent=s.target;$('hint').textContent=s.hint;
+ const slots=$('slots');slots.replaceChildren();
+ s.words.forEach((w,i)=>{const d=document.createElement('div');d.className='slot'+(i<wordIndex?' filled':'');d.textContent=i<wordIndex?w:'?';slots.append(d)});
+ updateStats();
+}
+function clearItems(){for(const el of items.values())el.remove();items.clear()}
+function spawnItem(){
+ if(!playing||ended||items.size>=9)return;
+ const s=stages[stageIndex], correct=s.words[wordIndex]||null;
+ let value,kind='letter';
+ const roll=Math.random();
+ if(roll<.14){value='💣';kind='bomb'}
+ else if(roll<.42){const opts=['YOU','ARE','GREAT','KIND','CARE','HELP','LOVE','SMILE','STOP','BE'];value=opts[Math.floor(Math.random()*opts.length)];kind='word'}
+ else if(correct&&Math.random()<.56){value=correct;kind='word'}
+ else {const pool='ABCDEFGHIJKLMNOPQRSTUVWXYZ';value=pool[Math.floor(Math.random()*pool.length)];kind='letter'}
+ // Keep a correct target word available even when random choices are unhelpful.
+ if(correct&&Math.random()<.25){value=correct;kind='word'}
+ const el=document.createElement('button');el.type='button';el.className='item'+(kind==='word'?' word':'')+(kind==='bomb'?' bomb':'');
+ el.textContent=value;el.setAttribute('aria-label',kind==='bomb'?'ระเบิด':'เก็บ '+value);
+ const rect=arena.getBoundingClientRect(), pad=40;
+ el.style.left=rand(pad,Math.max(pad,rect.width-pad))+'px';el.style.top=rand(pad,Math.max(pad,rect.height-pad))+'px';
+ const id=++itemId;items.set(id,el);
+ const remove=()=>{if(items.has(id)){items.delete(id);el.remove()}};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();if(!playing)return;el.setPointerCapture?.(e.pointerId);handlePick(value,kind);remove()});
+ arena.append(el);
+ // Items expire so the playfield remains clear on small screens.
+ setTimeout(()=>{if(items.has(id))remove()},6500);
+}
+function handlePick(value,kind){
+ if(!playing||ended)return;
+ if(kind==='bomb'){score-=50;setStatus('💥 โดนระเบิด! −50 คะแนน');updateStats();return}
+ const expected=stages[stageIndex].words[wordIndex];
+ if(value===expected){
+   score+=10;wordIndex++;setStatus('ถูกต้อง! +10 คะแนน ✨');renderMission();
+   if(wordIndex>=stages[stageIndex].words.length){
+     if(stageIndex===0){stageIndex=1;wordIndex=0;clearItems();renderMission();setStatus('ผ่านด่าน 1 แล้ว! ไปส่งกำลังใจกัน 💖')}
+     else {finishGame('ยอดเยี่ยม! คุณส่งกำลังใจสำเร็จ');return}
+   }
+ }else{setStatus('ยังไม่ใช่คำนี้นะ +0 คะแนน')}
+ updateStats();
+}
+function finishGame(message){
+ if(ended)return;ended=true;playing=false;clearInterval(clock);clearInterval(spawnClock);clearItems();
+ $('resultTitle').textContent=remaining<=0?'หมดเวลา!':'ภารกิจสำเร็จ!';
+ $('resultScore').textContent=score;$('resultText').textContent=message+' · คะแนนรวมของคุณ';$('result').classList.remove('hidden');
+ $('startBtn').disabled=false;setStatus('เกมจบแล้ว');
+}
+function startGame(){
+ stopTimers();clearItems();score=0;stageIndex=0;wordIndex=0;remaining=Number($('duration').value)||120;playing=true;ended=false;
+ $('welcome').classList.add('hidden');$('result').classList.add('hidden');$('startBtn').disabled=true;
+ renderMission();setStatus('เริ่มเลย! แตะคำที่ต้องการเก็บ');
+ spawnItem();spawnClock=setInterval(spawnItem,850);
+ clock=setInterval(()=>{if(!playing)return;remaining--;updateStats();if(remaining<=0){remaining=0;updateStats();finishGame('หมดเวลาการเล่น')}},1000);
+}
+function stopTimers(){if(clock)clearInterval(clock);if(spawnClock)clearInterval(spawnClock);clock=null;spawnClock=null}
+async function enableCamera(){
+ $('cameraStatus').textContent='กำลังเปิดกล้อง…';setStatus('กำลังขออนุญาตใช้กล้องหลัง…');
+ if(!navigator.mediaDevices?.getUserMedia){cameraFallback('เบราว์เซอร์นี้ไม่รองรับกล้อง ใช้พื้นหลังจำลองแทน');return}
+ try{
+  if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+  let stream=null;
+  // Prefer rear camera; fall back to environment-facing constraints.
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}}})}
+  catch(e){stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}})}
+  cameraStream=stream;video.srcObject=stream;await video.play();
+  $('cameraStatus').textContent='กล้องหลังพร้อมใช้';setStatus('เปิดกล้องหลังแล้ว พร้อมเล่น!');
+ }catch(e){cameraFallback(e?.name==='NotAllowedError'?'ไม่ได้รับอนุญาตใช้กล้อง กดเปิดกล้องหลังเพื่อลองอีกครั้ง':'เปิดกล้องไม่ได้ ใช้พื้นหลังจำลองแทน')}
+}
+function cameraFallback(msg){if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;video.srcObject=null;$('cameraStatus').textContent='พื้นหลังจำลอง';setStatus(msg)}
+$('cameraBtn').addEventListener('click',enableCamera);$('welcomeCamera').addEventListener('click',enableCamera);
+$('startBtn').addEventListener('click',startGame);$('welcomeStart').addEventListener('click',startGame);$('againBtn').addEventListener('click',startGame);
+$('closeResult').addEventListener('click',()=>$('result').classList.add('hidden'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)setStatus('กลับมาเล่นต่อได้เลย')});
+window.addEventListener('pagehide',()=>{stopTimers();if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop())});
+renderMission();
+})();
+</script>
+</body>
+</html>
